@@ -1,0 +1,23 @@
+/* The Vault */
+.vault__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1px; background: var(--line-soft); border: 1px solid var(--line-soft); }
+.vcard { display: flex; flex-direction: column; gap: 14px; padding: 28px 28px 30px; background: var(--ink-0); }
+.vcard--wide { grid-column: 1 / -1; }
+.vcard__title { font-family: var(--f-display); font-weight: 400; font-size: 30px; margin: 0 0 4px; }
+.vcard__big { font-family: var(--f-display); font-size: 26px; margin: 0; }
+.vcard__note { margin: 0; font-size: 13px; line-height: 1.6; }
+.vcard__note code, .vcard__list code { font-family: var(--f-mono); font-size: 11.5px; color: var(--paper-2); }
+.vcard__path { display: flex; align-items: flex-start; gap: 8px; font-family: var(--f-mono); font-size: 11.5px; color: var(--paper-2); word-break: break-all; }
+.vcard__stats { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--paper-3); margin-top: 4px; }
+.vcard__list { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--paper-2); display: flex; flex-direction: column; gap: 4px; word-break: break-all; }
+.vcard__list--plain { list-style: none; padding: 0; gap: 10px; font-size: 13.5px; word-break: normal; }
+.vcard__list--plain li { padding-left: 18px; position: relative; }
+.vcard__list--plain li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
+.warn { color: #e0a08f; }
+.source { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.source__name { font-size: 14.5px; }
+.source__path { font-family: var(--f-mono); font-size: 11px; color: var(--paper-3); word-break: break-all; }
+.source__state { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); }
+.source__state--off { color: #e0a08f; }
+.restore { display: flex; flex-direction: column; max-height: 360px; overflow: auto; }
+.restore__row { display: grid; grid-template-columns: 220px minmax(0, 1fr) 90px auto; gap: 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13.5px; }
+@media (max-width: 700px) { .vault__grid { grid-template-columns: 1fr; } .restore__row { grid-template-columns: 1fr auto; } }

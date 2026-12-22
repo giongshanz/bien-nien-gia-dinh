@@ -1,0 +1,217 @@
+/* Themes. "Darkroom" is the base in base.css; Tết is what a new visitor sees (THEMES[0] in i18n.js).
+   Each theme only overrides tokens and adds a few decorations of its own, so every room stays the same museum in different light.
+   A light theme flips the tokens (ink becomes the light paper, paper the dark ink); a part that
+   must keep light text on a dark ground sets its own tokens, as the Tết film player does. */
+
+/* ---- Tết: the morning of the first day (sáng mùng Một) --------------------------------------------
+   A bright theme for the New Year season. The museum opens its shutters: ivory paper like giấy dó,
+   lucky red (đỏ son) and gold leaf, peach blossom (hoa đào) from the north and yellow apricot
+   (hoa mai) from the south. Same rooms, same type; the light of a spring morning instead of the
+   darkroom. The film player becomes a red theatre, the top bar a red band with a gold name. */
+html[data-theme='tet'] {
+  color-scheme: light;
+  --ink-0: #fff8ea;
+  --ink-1: #fdf0d8;
+  --ink-2: #fffdf6;
+  --ink-3: #f8e6c6;
+  --line: #edd2a2;
+  --line-soft: rgb(var(--paper-rgb) / 0.1);
+  --paper-rgb: 61 19 13;
+  --paper: #3d130d;
+  --paper-2: rgb(var(--paper-rgb) / 0.76);
+  --paper-3: rgb(var(--paper-rgb) / 0.66);
+  --paper-4: rgb(var(--paper-rgb) / 0.16);
+  --brass-rgb: 184 33 42;
+  --brass: #b8212a;
+  --brass-2: rgb(var(--brass-rgb) / 0.5);
+  --brass-3: rgb(var(--brass-rgb) / 0.09);
+  --gold-rgb: 217 162 27;
+  --gold: #d9a21b;
+  --safelight: #e0431f;
+  --ambient: #f1d29a;
+  --blossom: #f07a99;
+  --apricot: #f7c51d;
+  --mat: #fffdf8;
+  --mat-edge: rgb(var(--gold-rgb) / 0.55);
+  --glass: rgb(255 250 240 / 0.9);
+  --glass-soft: rgb(255 250 240 / 0.66);
+  --glass-strong: rgb(255 250 240 / 0.97);
+  --nav-rgb: 163 22 27;
+  --scrim: rgb(61 19 13 / 0.3);
+  --overlay: rgb(253 245 230 / 0.985);
+  --chapter-veil: rgb(253 245 230 / 0.86);
+  --stage: #fdeccb;
+  --cinema: #b81f25;
+  --shadow-print: 0 30px 60px -30px rgba(122, 42, 16, 0.45), 0 10px 24px -14px rgba(122, 42, 16, 0.3);
+  /* Morning sun from the top right, a blush of blossom from the bottom left. On the root, so the
+     coin pattern and the branches (z-index -1) show above it. */
+  background:
+    radial-gradient(70% 55% at 88% -8%, rgb(255 210 110 / 0.5), transparent 65%),
+    radial-gradient(60% 50% at -4% 108%, rgb(250 160 180 / 0.34), transparent 70%),
+    var(--ink-0);
+  background-attachment: fixed;
+}
+html[data-theme='tet'] body { background: transparent; }
+/* the coin pattern (đồng tiền) in gold, barely there */
+html[data-theme='tet'] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><g fill='none' stroke='%23d9a21b' stroke-opacity='0.13' stroke-width='1'><circle cx='0' cy='0' r='22'/><circle cx='44' cy='0' r='22'/><circle cx='0' cy='44' r='22'/><circle cx='44' cy='44' r='22'/><circle cx='22' cy='22' r='22'/></g></svg>");
+}
+/* paper fibre instead of film grain */
+html[data-theme='tet'] body::after {
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 0.8 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* the top bar: a band of lucky red with a gold name, like the head of a câu đối scroll */
+html[data-theme='tet'] .nav {
+  background: linear-gradient(180deg, #b81e25, #a5171d);
+  box-shadow: inset 0 -1px 0 rgb(255 212 107 / 0.6), 0 10px 26px -14px rgba(120, 20, 10, 0.6);
+}
+html[data-theme='tet'] .nav__family { color: #ffd46b; }
+html[data-theme='tet'] .nav__chronicles { color: rgb(255 236 201 / 0.8); }
+html[data-theme='tet'] .nav__link { color: rgb(255 240 214 / 0.9); }
+html[data-theme='tet'] .nav__link:hover, html[data-theme='tet'] .nav__link[aria-current='page'] { color: #fff8ea; }
+html[data-theme='tet'] .nav__link[aria-current='page']::after { background: #ffd46b; height: 2px; }
+html[data-theme='tet'] .nav__search { border-color: rgb(255 226 170 / 0.5); color: rgb(255 240 214 / 0.9); }
+html[data-theme='tet'] .nav__search:hover { border-color: rgb(255 226 170 / 0.85); color: #fff8ea; }
+html[data-theme='tet'] .nav__search .kbd { border-color: rgb(255 226 170 / 0.5); color: rgb(255 240 214 / 0.85); }
+html[data-theme='tet'] .nav .icon-btn { color: rgb(255 240 214 / 0.9); }
+html[data-theme='tet'] .nav .icon-btn:hover { background: rgb(255 240 214 / 0.14); color: #fff8ea; }
+html[data-theme='tet'] .nav .icon-btn[aria-current='page'], html[data-theme='tet'] .nav .icon-btn[aria-expanded='true'] { color: #ffd46b; }
+html[data-theme='tet'] .nav :focus-visible { box-shadow: 0 0 0 2px #a5171d, 0 0 0 4px #ffd46b; }
+
+/* the names of the rooms are written in lucky red */
+html[data-theme='tet'] h1.display { color: #a8181f; font-weight: 400; }
+
+/* buttons, messages */
+html[data-theme='tet'] .btn--primary { background: var(--brass); border-color: var(--brass); color: #fff6e6; }
+html[data-theme='tet'] .btn--primary:hover { background: #9e1a22; border-color: #9e1a22; }
+html[data-theme='tet'] .field__hint--bad, html[data-theme='tet'] .warn, html[data-theme='tet'] .source__state--off { color: #a8231c; }
+html[data-theme='tet'] .toast { background: #7d1418; color: #fff4e0; }
+html[data-theme='tet'] .toast--error { background: #f8d6cc; color: #5c120c; }
+html[data-theme='tet'] .poster__play { background: var(--brass); color: #fff6e6; }
+
+/* prints: white mats with a fine gold edge, and warm shadows instead of black ones */
+html[data-theme='tet'] .hero__print,
+html[data-theme='tet'] .mystery__photo { box-shadow: var(--shadow-print), inset 0 0 0 5px var(--mat), inset 0 0 0 6px rgb(var(--gold-rgb) / 0.5); }
+html[data-theme='tet'] .face__portrait,
+html[data-theme='tet'] .poster__image { box-shadow: 0 22px 42px -26px rgba(122, 42, 16, 0.55); }
+html[data-theme='tet'] .viewer__img { box-shadow: 0 40px 80px -42px rgba(122, 42, 16, 0.55); }
+html[data-theme='tet'] .viewer__note { background: rgb(253 245 230 / 0.8); }
+html[data-theme='tet'] .jphoto .photo { box-shadow: 0 22px 44px -24px rgba(122, 42, 16, 0.5); }
+html[data-theme='tet'] .jphoto--fuzzy .photo { box-shadow: 0 0 0 1px rgb(var(--paper-rgb) / 0.08), 0 22px 44px -24px rgba(122, 42, 16, 0.5); }
+html[data-theme='tet'] .jphoto:hover .photo, html[data-theme='tet'] .jphoto:focus-visible .photo { box-shadow: 0 30px 54px -22px rgba(122, 42, 16, 0.6); }
+
+/* the Threshold: sunlight where the darkroom had shadow, and a peach branch over the memory */
+html[data-theme='tet'] .hero__glow {
+  background: radial-gradient(48% 44% at 34% 52%, color-mix(in srgb, var(--ambient) 28%, #ffe2a3), transparent 72%);
+  filter: none; opacity: 0.9;
+}
+html[data-theme='tet'] .hero::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: calc(var(--nav-h) - 40px); right: -30px; width: min(30vw, 430px); aspect-ratio: 640 / 400;
+  background: url('../img/tet-peach.svg') no-repeat left top / contain; transform: scaleX(-1);
+}
+html[data-theme='tet'] .spring__greeting { color: var(--brass); }
+
+/* the Journey: the era's colour becomes a tint of morning light */
+html[data-theme='tet'] .journey { background: radial-gradient(90% 75% at 50% 46%, color-mix(in srgb, var(--ambient) 7%, #ffeec6) 0%, #fff3dc 48%, #ffeef0 100%); }
+html[data-theme='tet'] .chapter__cover { opacity: 0.55; }
+html[data-theme='tet'] .chapter__cover img { filter: sepia(0.25) saturate(1.15); }
+html[data-theme='tet'] .journey__year { text-shadow: none; }
+html[data-theme='tet'] .journey__ghost { color: rgb(var(--brass-rgb) / 0.05); }
+
+/* the doors: one warm colour each, peach, apricot, new leaf and lucky red */
+html[data-theme='tet'] .doors { gap: 16px; background: none; border: 0; }
+html[data-theme='tet'] .door { border-radius: 10px; background: var(--door); box-shadow: 0 16px 30px -22px rgba(122, 42, 16, 0.5); transition: transform var(--dur-base) var(--ease-out); }
+html[data-theme='tet'] .door:hover { transform: translateY(-4px); }
+html[data-theme='tet'] .door:nth-child(1) { --door: #fde0e4; }
+html[data-theme='tet'] .door:nth-child(2) { --door: #ffeab0; }
+html[data-theme='tet'] .door:nth-child(3) { --door: #e6efcb; }
+html[data-theme='tet'] .door:nth-child(4) { --door: #ffd9c4; }
+html[data-theme='tet'] .door__faces .portrait { border-color: var(--door); }
+html[data-theme='tet'] .echoes { scrollbar-width: thin; scrollbar-color: rgb(var(--gold-rgb) / 0.6) transparent; }
+
+/* the welcome: happy prints on a sunny wall, under a peach branch and an apricot branch */
+html[data-theme='tet'] .welcome__art { background: radial-gradient(90% 70% at 40% 35%, #ffe08f 0%, #ffd0a6 55%, #fbb9b4 100%); }
+html[data-theme='tet'] .welcome .spring { margin-bottom: -4px; }
+html[data-theme='tet'] .choice { background: var(--ink-2); border-radius: 12px; box-shadow: 0 14px 28px -22px rgba(122, 42, 16, 0.55); }
+html[data-theme='tet'] .choice:hover { background: #fff; border-color: var(--gold); }
+html[data-theme='tet'] .choice--first { background: linear-gradient(120deg, #c0222a, #a8161e); border-color: transparent; color: #fff3da; }
+html[data-theme='tet'] .choice--first:hover { background: linear-gradient(120deg, #c5252d, #b01a22); }
+html[data-theme='tet'] .choice--first .choice__text { color: rgb(255 243 218 / 0.92); }
+html[data-theme='tet'] .choice--first .choice__arrow { color: #ffd46b; }
+html[data-theme='tet'] .choice--first .choice__icon { background: #ffd46b; color: #a3161b; }
+html[data-theme='tet'] .welcome__art::before,
+html[data-theme='tet'] .welcome__art::after { content: ''; position: absolute; z-index: 1; pointer-events: none; width: min(40vw, 560px); aspect-ratio: 640 / 400; }
+html[data-theme='tet'] .welcome__art::before { left: -20px; top: 0; background: url('../img/tet-peach.svg') no-repeat left top / contain; }
+html[data-theme='tet'] .welcome__art::after { right: -20px; bottom: 0; background: url('../img/tet-apricot.svg') no-repeat left top / contain; transform: rotate(180deg); }
+
+/* the screening room becomes a red theatre: light text on lucky red, gold titles */
+html[data-theme='tet'] .player,
+html[data-theme='tet'] .scene-card {
+  --paper-rgb: 255 241 214; --paper: #fff1d6;
+  --paper-2: rgb(255 241 214 / 0.82); --paper-3: rgb(255 241 214 / 0.66); --paper-4: rgb(255 241 214 / 0.16);
+  --brass-rgb: 255 205 92; --brass: #ffcd5c; --brass-2: rgb(255 205 92 / 0.55); --brass-3: rgb(255 205 92 / 0.16);
+  --ink-0: #5e0b0e; --line: rgb(255 226 170 / 0.28); --line-soft: rgb(255 226 170 / 0.12);
+  --focus: 0 0 0 2px #5e0b0e, 0 0 0 4px #ffcd5c;
+  color: var(--paper); background: #6a0d10;
+}
+html[data-theme='tet'] .slide__backdrop { filter: blur(40px) saturate(0.75); opacity: 0.3; }
+html[data-theme='tet'] .slide__frame img { box-shadow: 0 40px 100px -30px rgba(40, 0, 0, 0.75); }
+html[data-theme='tet'] .slide--title,
+html[data-theme='tet'] .player__end { background: radial-gradient(75% 65% at 50% 45%, var(--cinema), #6a0d10); }
+html[data-theme='tet'] .slide__title,
+html[data-theme='tet'] .player__end-title { color: #ffd97a; }
+html[data-theme='tet'] .slide--title::before,
+html[data-theme='tet'] .slide--title::after { content: ''; position: absolute; pointer-events: none; width: min(44vw, 600px); aspect-ratio: 640 / 400; }
+html[data-theme='tet'] .slide--title::before { left: -24px; top: 56px; background: url('../img/tet-peach.svg') no-repeat left top / contain; }
+html[data-theme='tet'] .slide--title::after { right: -24px; bottom: 72px; background: url('../img/tet-apricot.svg') no-repeat left top / contain; transform: rotate(180deg); }
+html[data-theme='tet'] .player__top { background: linear-gradient(to bottom, rgba(70, 6, 8, 0.6), transparent); }
+html[data-theme='tet'] .player__bar { background: linear-gradient(to top, rgba(70, 6, 8, 0.7), transparent); }
+html[data-theme='tet'] .player .btn--primary { background: #ffcd5c; border-color: #ffcd5c; color: #4a0a0c; }
+html[data-theme='tet'] .player .btn--primary:hover { background: #ffdb85; border-color: #ffdb85; }
+
+/* ---- the seal (triện) and the New Year greeting -------------------------------------------- */
+.spring { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
+.seal {
+  flex: none; width: 62px; height: 62px; display: grid; place-items: center; align-content: center; gap: 2px;
+  background: linear-gradient(150deg, #d02a30, #a3161b); color: #ffe6a6; border-radius: 6px; transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 2px rgb(255 214 120 / 0.6), 0 12px 24px -12px rgba(150, 20, 15, 0.6);
+}
+.seal__big { font-family: var(--f-display); font-style: italic; font-weight: 600; font-size: 24px; line-height: 1; }
+.seal__small { font-family: var(--f-mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; text-align: center; }
+.spring__text { display: flex; flex-direction: column; gap: 3px; }
+.spring__greeting { font-family: var(--f-display); font-style: italic; font-size: 22px; color: var(--paper); line-height: 1.15; }
+
+/* ---- falling blossoms (entrance spaces only; never with reduced motion) --------------------- */
+.petals { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.petal { position: absolute; top: -48px; left: var(--x); width: var(--s); height: var(--s); opacity: var(--o);
+  animation: petal-fall var(--d) linear var(--delay) infinite; will-change: transform; }
+.petal svg { width: 100%; height: 100%; animation: petal-sway calc(var(--d) / 5) ease-in-out infinite alternate; }
+@keyframes petal-fall { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(var(--drift), 112vh, 0) rotate(var(--rot)); } }
+@keyframes petal-sway { from { transform: translateX(-16px) rotate(-18deg); } to { transform: translateX(16px) rotate(24deg); } }
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } }
+
+/* ---- the appearance popover ----------------------------------------------------------------- */
+.appearance { width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.appearance__themes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 6px; border: 1px solid var(--line); text-align: left; transition: border-color var(--dur-quick), background var(--dur-quick); }
+.theme-card:hover { border-color: rgb(var(--paper-rgb) / 0.25); }
+.theme-card[aria-pressed='true'] { border-color: var(--brass); background: var(--brass-3); }
+.theme-card__swatch { display: flex; height: 34px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(var(--paper-rgb) / 0.1); }
+.theme-card__swatch span { flex: 1; }
+.theme-card__name { font-family: var(--f-display); font-size: 19px; line-height: 1; }
+.theme-card__note { font-size: 11.5px; color: var(--paper-3); line-height: 1.4; }
+.langs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lang-btn { height: 36px; border-radius: 18px; border: 1px solid var(--line); font-size: 13px; color: var(--paper-2); }
+.lang-btn[aria-pressed='true'] { border-color: var(--brass); color: var(--paper); background: var(--brass-3); }
+.welcome__prefs { position: absolute; top: 22px; right: var(--edge); display: flex; align-items: center; gap: 6px; z-index: 32; }
+.welcome__lang { display: flex; gap: 6px; }
+@media (max-width: 720px) { .welcome__prefs { top: 10px; right: 12px; padding: 4px 4px 4px 6px; border-radius: 24px; background: var(--glass); } }
+.welcome__lang .lang-btn { height: 32px; padding: 0 14px; }
+
+/* ---- Tết through the years ------------------------------------------------------------------ */
+.tet-band { position: relative; }
+.tet-band .echo__year { color: var(--brass); }

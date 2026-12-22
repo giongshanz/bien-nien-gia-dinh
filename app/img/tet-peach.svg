@@ -1,0 +1,38 @@
+<!-- Tết: a peach (hoa đào) branch. Decoration only; drawn for The Family Chronicles. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<defs>
+<radialGradient id="g" cx="0.5" cy="1" r="1.05"><stop offset="0" stop-color="#d23f67"/><stop offset="0.36" stop-color="#f07a99"/><stop offset="1" stop-color="#fde3ea"/></radialGradient>
+<path id="p" d="M0 0C-10-4-14-18-7.5-25.5C-4.5-28.5-1.5-27.5 0-24.5C1.5-27.5 4.5-28.5 7.5-25.5C14-18 10-4 0 0Z" fill="url(#g)" stroke="#e06a8a" stroke-width="0.6" stroke-opacity="0.55"/>
+<g id="f"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><path d="M0 0L0 -9M0 0L8.6 -2.8M0 0L5.3 7.3M0 0L-5.3 7.3M0 0L-8.6 -2.8M0 0L4.5 -7.8M0 0L-4.5 -7.8M0 0L8.5 3M0 0L-8.5 3" stroke="#9e2346" stroke-width="0.9" stroke-linecap="round"/><circle cx="0" cy="-9" r="1.5" fill="#f6c94b"/><circle cx="8.6" cy="-2.8" r="1.5" fill="#f6c94b"/><circle cx="5.3" cy="7.3" r="1.5" fill="#f6c94b"/><circle cx="-5.3" cy="7.3" r="1.5" fill="#f6c94b"/><circle cx="-8.6" cy="-2.8" r="1.5" fill="#f6c94b"/><circle cx="4.5" cy="-7.8" r="1.25" fill="#f6c94b"/><circle cx="-4.5" cy="-7.8" r="1.25" fill="#f6c94b"/><circle cx="8.5" cy="3" r="1.25" fill="#f6c94b"/><circle cx="-8.5" cy="3" r="1.25" fill="#f6c94b"/><circle r="3.6" fill="#a92a50"/></g>
+<g id="b"><path d="M0 0C-5-4-6-12 0-17C6-12 5-4 0 0Z" fill="#ee7393"/><path d="M0-1C-3-4-3.5-9 0-12" fill="none" stroke="#fbd0db" stroke-width="1.2" stroke-linecap="round"/><path d="M-4 1C-2-2 2-2 4 1C2 2.6-2 2.6-4 1Z" fill="#6d3a24"/></g>
+<g id="l"><path d="M0 0C6-6 16-7 24-3C16 1 7 3 0 0Z" fill="#86a646"/><path d="M1 0C8-2 15-2.5 22-3" stroke="#5f7d2a" stroke-width="0.8" fill="none"/></g>
+</defs>
+<g fill="none" stroke="#4b2417" stroke-linecap="round" stroke-linejoin="round"><path d="M-12 26C60 34 140 60 230 92" stroke-width="10.0"/><path d="M228 91C300 116 380 148 450 168" stroke-width="6.5"/><path d="M448 167C510 186 570 214 634 242" stroke-width="3.6"/><path d="M150 63C170 100 168 140 190 180" stroke-width="4.2"/><path d="M189 178C200 200 214 214 238 226" stroke-width="2.6"/><path d="M330 127C350 100 372 84 404 72" stroke-width="3.2"/><path d="M403 72C424 66 444 64 468 57" stroke-width="2.0"/><path d="M400 153C404 190 420 222 452 250" stroke-width="2.6"/><path d="M560 212C572 196 590 186 612 182" stroke-width="1.8"/><path d="M60 36C80 20 98 14 122 9" stroke-width="3.0"/></g>
+<path d="M34 30l14 2M92 43l12 4M168 71l10 4M262 103l9 3" stroke="#7a4430" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+<use href="#l" transform="translate(206 106) rotate(20)"/>
+<use href="#l" transform="translate(446 160) rotate(-30)"/>
+<use href="#l" transform="translate(370 84) rotate(200)"/>
+<use href="#l" transform="translate(172 162) rotate(120)"/>
+<use href="#l" transform="translate(520 204) rotate(-10)"/>
+<use href="#b" transform="translate(262 100) rotate(-30)"/>
+<use href="#b" transform="translate(330 142) rotate(20)"/>
+<use href="#b" transform="translate(396 78) rotate(-50)"/>
+<use href="#b" transform="translate(490 184) rotate(40)"/>
+<use href="#b" transform="translate(548 206) rotate(-20)"/>
+<use href="#b" transform="translate(592 228) rotate(30)"/>
+<use href="#b" transform="translate(214 196) rotate(-40)"/>
+<use href="#b" transform="translate(130 8) rotate(10)"/>
+<use href="#f" transform="translate(112 42) rotate(12) scale(1.0)"/>
+<use href="#f" transform="translate(190 96) rotate(-18) scale(1.2)"/>
+<use href="#f" transform="translate(166 148) rotate(28) scale(0.92)"/>
+<use href="#f" transform="translate(240 224) rotate(4) scale(1.05)"/>
+<use href="#f" transform="translate(298 104) rotate(40) scale(0.88)"/>
+<use href="#f" transform="translate(362 92) rotate(-12) scale(1.08)"/>
+<use href="#f" transform="translate(472 52) rotate(22) scale(0.9)"/>
+<use href="#f" transform="translate(432 178) rotate(14) scale(1.12)"/>
+<use href="#f" transform="translate(456 254) rotate(-30) scale(0.96)"/>
+<use href="#f" transform="translate(522 194) rotate(50) scale(0.8)"/>
+<use href="#f" transform="translate(614 178) rotate(0) scale(0.74)"/>
+<use href="#f" transform="translate(90 16) rotate(-20) scale(0.72)"/>
+<use href="#f" transform="translate(636 244) rotate(30) scale(0.68)"/>
+</svg>

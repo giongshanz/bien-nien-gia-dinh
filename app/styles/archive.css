@@ -1,0 +1,46 @@
+/* The Archive */
+.archive__search { display: flex; align-items: center; gap: 10px; min-width: min(460px, 100%); border-bottom: 1px solid var(--line); color: var(--paper-3); }
+.archive__search .input { font-size: 15px; }
+.archive__search:focus-within { border-bottom-color: var(--brass-2); color: var(--paper-2); }
+.lenses { position: sticky; top: var(--nav-h); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 14px; margin-bottom: 10px; background: linear-gradient(to bottom, var(--ink-0) 75%, transparent); }
+.select--chip { width: auto; min-height: 32px; height: 32px; padding: 0 30px 0 12px; border-radius: 16px; font-size: 12.5px; color: var(--paper-2); background-color: transparent; appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ede6d8' stroke-opacity='0.5' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat; background-position: right 11px center; }
+.select--chip option { background: var(--ink-2); color: var(--paper); }
+
+.sheet { position: relative; }
+.sheet__year { position: absolute; left: 0; pointer-events: none; }
+.sheet__year-label { position: sticky; top: calc(var(--nav-h) + 70px); display: flex; flex-direction: column; gap: 4px; pointer-events: auto; padding-bottom: 12px; }
+.sheet__year-num { font-family: var(--f-display); font-weight: 300; font-size: 48px; line-height: 0.95; letter-spacing: -0.02em; transition: color var(--dur-quick); font-variant-numeric: lining-nums; }
+.sheet__year-num:hover { color: var(--brass); }
+.sheet__cell { position: absolute; padding: 0; cursor: zoom-in; }
+.sheet__cell .photo { transition: opacity var(--dur-quick), transform var(--dur-base) var(--ease-out); }
+.sheet__cell:hover .photo { opacity: 0.88; }
+.sheet__cell--selecting { cursor: pointer; }
+.sheet__cell--sel .photo { transform: scale(0.92); outline: 2px solid var(--brass); outline-offset: 3px; }
+.sheet__badges { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 5px; color: #fff; font-family: var(--f-mono); font-size: 10.5px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
+.sheet__check { position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255, 255, 255, 0.8); color: transparent; background: rgba(0, 0, 0, 0.25); }
+.sheet__cell--sel .sheet__check { background: var(--brass); border-color: var(--brass); color: var(--ink-0); }
+
+.selbar {
+  position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(1100px, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 10px 20px; border-radius: 30px;
+  background: var(--glass-strong); border: 1px solid var(--line); box-shadow: var(--shadow-print); animation: rise var(--dur-base) var(--ease-out);
+}
+.selbar__count { font-family: var(--f-display); font-size: 20px; margin-right: 8px; }
+
+.moments-list { display: flex; flex-direction: column; gap: 40px; }
+.moment__head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 14px; }
+.moment__head .title { font-size: 28px; margin-top: 6px; }
+.moment__head a:hover { color: var(--brass); }
+.moment__strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+.moment__strip .photo { height: 150px; width: auto; }
+
+.folders-view { display: flex; flex-direction: column; }
+.folder-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) auto; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.folder-row:hover .folder-row__name { color: var(--brass); }
+.folder-row__name { display: flex; align-items: center; gap: 10px; font-size: 15px; word-break: break-word; }
+.folder-row__thumbs { display: flex; gap: 4px; }
+.folder-row__thumbs .photo { width: 52px; height: 52px; }
+
+@media (max-width: 900px) { .folder-row { grid-template-columns: 1fr; } }
