@@ -1,0 +1,44 @@
+/* Home: one photograph, the name, four rooms. Everything is placed by views/home.js; nothing scrolls. */
+.home { position: relative; height: 100vh; height: 100dvh; min-height: 540px; overflow: hidden; }
+.home__wall { position: absolute; inset: 0; }
+.home__tools { position: absolute; z-index: 40; top: 0; right: 0; display: flex; align-items: center; padding: 14px 26px 0 0; }
+.home__wall--phone + .home__tools { padding: 0 16px 0 0; }
+
+.home__name { pointer-events: none; }
+.home__name-in { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.home__sum { margin-top: 12px; font-size: 18px; font-weight: 800; color: var(--ink-2); }
+
+.home__words { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 24px; }
+.home__say { flex: 1 1 0; min-width: 0; animation: fade var(--slow) var(--ease); }
+.home__why { font-size: 17px; font-weight: 800; color: var(--ink-2); margin-bottom: 7px; }
+.home__who { margin-top: 9px; font-size: 17px; font-weight: 800; color: var(--ink-2); }
+.home__sample { flex: 0 0 100%; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--ink-3); }
+.home__turn { flex: none; background: var(--c-archive); }
+.home__turn:hover { background: var(--c-journey); }
+.home__wall--phone .home__why { font-size: 14.5px; margin-bottom: 3px; white-space: nowrap; }
+.home__wall--phone .home__sample { margin-top: 5px; font-size: 13px; }
+
+.room__in { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 5px; }
+.room .big { line-height: 1; white-space: nowrap; }
+.room__sub { font-size: 16px; font-weight: 800; color: var(--ink-2); line-height: 1.2; }
+.home__wall--phone .room__in { gap: 3px; }
+.home__wall--phone .room__sub { font-size: 14px; }
+
+.home__none { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 16px; padding: 28px clamp(20px, 6vw, 96px); font-size: 18px; font-weight: 750; }
+.home__none .big { font-size: clamp(32px, 5vw, 72px); line-height: 1.04; }
+.home__none .btn { margin-top: 6px; }
+
+/* ---- the first visit --------------------------------------------------------------------- */
+.welcome { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; }
+.welcome__say { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.welcome__langs { align-self: flex-start; width: 250px; margin: 0; background: var(--soft); }
+.welcome__what { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 24px); }
+.welcome__what .lead { max-width: 27em; }
+.welcome__private { font-size: 14.5px; font-weight: 750; color: var(--ink-2); max-width: 44em; }
+.welcome__way > span { text-wrap: pretty; }
+.welcome__way { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 9px; padding: 0 clamp(20px, 3.4vw, 60px) clamp(18px, 3.4vh, 38px) clamp(20px, 5vw, 84px); font-weight: 750; }
+.welcome__way .title { font-size: clamp(25px, 2.9vw, 46px); }
+.welcome__way .working__bar { width: min(340px, 70%); height: 10px; }
+.welcome__wall--phone .welcome__way { font-size: 14.5px; line-height: 1.35; gap: 5px; padding-bottom: 14px; }
+.welcome__wall--phone .welcome__private { display: none; }
+.welcome__wall--phone .welcome__langs { width: 210px; }

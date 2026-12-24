@@ -9,7 +9,7 @@ const P = {
   chevronRight: 'M9 6l6 6-6 6',
   chevronLeft: 'M15 6l-6 6 6 6',
   play: 'M8 5.5v13l11-6.5z',
-  pause: 'M8 5h3v14H8zM13 5h3v14h-3z',
+  pause: 'M7.4 6.2h1.6v11.6H7.4zM15 6.2h1.6v11.6H15z',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
   stop: 'M7 7h10v10H7z',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z',
@@ -43,12 +43,14 @@ const P = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   map: 'M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13',
+  more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
+  home: 'M4 11l8-6.5 8 6.5v8.5h-5.5v-5h-5v5H4z',
   palette: 'M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.6 1.6-2.6h2.2a3.3 3.3 0 0 0 3.3-3.3C20.5 7.6 16.7 3.5 12 3.5zM7.5 12.5h.01M9.5 8h.01M14.5 8h.01M17 11.5h.01',
 };
 
 export function Icon({ name, size = 18, fill = false, class: cls = '', title }) {
   const d = P[name];
   return html`<svg class=${`icon ${cls}`} width=${size} height=${size} viewBox="0 0 24 24" fill=${fill ? 'currentColor' : 'none'} stroke="currentColor"
-    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden=${title ? undefined : 'true'} role=${title ? 'img' : undefined}>
+    stroke-width=${name === 'more' ? 4.2 : 2.3} stroke-linecap="round" stroke-linejoin="round" aria-hidden=${title ? undefined : 'true'} role=${title ? 'img' : undefined}>
     ${title && html`<title>${title}</title>`}<path d=${d} /></svg>`;
 }

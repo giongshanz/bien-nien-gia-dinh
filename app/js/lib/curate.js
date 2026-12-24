@@ -26,29 +26,37 @@ export function score(p) {
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /**
- * A solemn photograph: a farewell, or one person alone in black and white, which in a Vietnamese
+ * A solemn photograph: a farewell, or an old portrait of one person alone, which in a Vietnamese
  * home is the portrait on the altar. It belongs in every room, but it is not a morning greeting.
  */
 function solemn(p) {
   if (p.eventId && db().events.get(p.eventId)?.kind === 'funeral') return true;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt((p.color || '#000000').slice(i, i + 2), 16));
-  return p.people.length === 1 && Math.max(r, g, b) - Math.min(r, g, b) < 14;
+  return p.people.length === 1 && !!p.year && p.year < 1980;
 }
 
-/** One photograph per day, chosen among those the family has said something about. */
-export function memoryOfTheDay(day = todayKey()) {
-  const d = db();
-  const usable = d.visible.filter((p) => !p.missing && !p.unsupported);
+/** Photographs to greet someone with, the memory of the day first: chosen among those the family has
+ *  said something about, in another order every day. */
+function greetings(day) {
+  const usable = db().visible.filter((p) => !p.missing && !p.unsupported);
   const known = usable.filter((p) => score(p) >= 4);
   const list = [known.filter((p) => !solemn(p)), known, usable].find((x) => x.length) || [];
-  if (!list.length) return null;
-  let best = null;
-  let bestV = -1;
-  for (const p of list) {
-    const v = score(p) + hashNum(day + p.id) * 8;
-    if (v > bestV) { bestV = v; best = p; }
-  }
-  return best;
+  return list.map((p) => [score(p) + hashNum(day + p.id) * 8, p]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+}
+
+export const memoryOfTheDay = (day = todayKey()) => greetings(day)[0] || null;
+
+/** What the home page shows, one at a time: the memory of the day, then this day (or week, or month)
+ *  in other years, then more. kind says which of these a photograph is. */
+export function memories(day = todayKey(), limit = 24) {
+  const list = greetings(day);
+  if (!list.length) return [];
+  const out = [{ photo: list[0], kind: 'today' }];
+  const seen = new Set([list[0].id]);
+  const add = (p, kind) => { if (!seen.has(p.id) && !p.unsupported) { seen.add(p.id); out.push({ photo: p, kind }); } };
+  const ech = echoes();
+  for (const p of ech?.photos.filter((x) => !solemn(x)).slice(0, 4) || []) add(p, ech.kind);
+  for (const p of list) if (out.length < limit) add(p, 'other');
+  return out;
 }
 
 /** Photographs from this day (or this week, or this month) in other years. */
@@ -274,7 +282,7 @@ export function storyDuration(story) {
   return secs;
 }
 
-// ---- the Kitchen Table ------------------------------------------------------------------------
+// ---- telling stories ------------------------------------------------------------------------
 
 /** People likely to be in a photograph: alive then, and often photographed together. */
 export function likelyPeople(p, limit = 10) {
@@ -301,7 +309,7 @@ export function sessionPhotos(mode, arg) {
   const ok = (p) => !p.missing && !p.unsupported;
   if (mode === 'who') return mysteries().filter((m) => m.reasons.includes('who')).map((m) => m.photo);
   if (mode === 'when') return mysteries().filter((m) => m.reasons.includes('when')).map((m) => m.photo);
-  if (mode === 'decade') return d.visible.filter((p) => ok(p) && p.year != null && Math.floor(p.year / 10) * 10 === Number(arg));
+  if (mode === 'ten') return d.visible.filter((p) => ok(p) && p.year != null && Math.floor(p.year / 10) * 10 === Number(arg));
   if (mode === 'person') return (d.byPerson.get(arg) || []).filter(ok);
   return mysteries().map((m) => m.photo);
 }

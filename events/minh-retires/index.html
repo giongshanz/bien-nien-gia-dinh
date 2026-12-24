@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi" data-base="/bien-nien-gia-dinh" data-theme="spring" data-room="home">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffb8a1">
+  <title>Biên niên gia đình</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-i17K4rw0lYYbVrt/lBXkf34yH2fYwkgs3V+3u45rV94='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="Ảnh, giọng nói và những câu chuyện phía sau, giữ chung một chỗ cho cả nhà. Mời bạn ghé xem gia đình mẫu họ Trần.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Biên niên gia đình">
+  <meta property="og:description" content="Ảnh, giọng nói và những câu chuyện phía sau, giữ chung một chỗ cho cả nhà. Mời bạn ghé xem gia đình mẫu họ Trần.">
+  <meta property="og:url" content="https://giongshanz.github.io/bien-nien-gia-dinh/">
+  <meta property="og:image" content="https://giongshanz.github.io/bien-nien-gia-dinh/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/bien-nien-gia-dinh/app/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/bien-nien-gia-dinh/app/icon-180.png">
+  <link rel="preload" href="/bien-nien-gia-dinh/app/fonts/banh-vong.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/bien-nien-gia-dinh/vendor/fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/bien-nien-gia-dinh/vendor/fontsource-variable/nunito/files/nunito-vietnamese-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/bien-nien-gia-dinh/service.js"></script>
+  <script src="/bien-nien-gia-dinh/app/js/first-paint.js"></script>
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/base.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/chrome.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/home.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/journey.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/people.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/person.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/archive.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/viewer.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/stories.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/table.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/vault.css">
+  <link rel="stylesheet" href="/bien-nien-gia-dinh/app/styles/themes.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "preact": "/bien-nien-gia-dinh/vendor/preact.mjs",
+      "preact/hooks": "/bien-nien-gia-dinh/vendor/preact-hooks.mjs",
+      "htm": "/bien-nien-gia-dinh/vendor/htm.mjs",
+      "@preact/signals-core": "/bien-nien-gia-dinh/vendor/signals-core.mjs",
+      "@preact/signals": "/bien-nien-gia-dinh/vendor/signals.mjs"
+    }
+  }
+  </script>
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/vendor/preact.mjs">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/vendor/preact-hooks.mjs">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/vendor/signals.mjs">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/vendor/signals-core.mjs">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/core.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/vendor/htm.mjs">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/db.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/shared/edtf.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/shared/kinship.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/i18n.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/vi.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/vi-stories.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/vi-photos.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/vi-people.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/components/ui.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/components/icons.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/components/appearance.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/fit.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/palette.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/find.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/curate.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/words.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/components/pieces.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/lib/pieces.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/welcome.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/components/fields.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/home.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/journey.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/people.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/person.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/archive.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/viewer.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/stories.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/player.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/story-editor.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/event.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/table.js">
+  <link rel="modulepreload" href="/bien-nien-gia-dinh/app/js/views/vault.js">
+  <script type="module" src="/bien-nien-gia-dinh/app/js/main.js"></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <div class="splash"><div class="splash__mark">Biên niên gia đình</div></div>
+  </div>
+  <noscript>The Family Chronicles needs JavaScript to run.</noscript>
+</body>
+</html>

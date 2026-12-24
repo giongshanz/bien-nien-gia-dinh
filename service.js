@@ -12,10 +12,6 @@
   let lang = prefs().lang === 'en' ? 'en' : 'vi';
   if (!prefs().lang) write(localStorage, 'fc:prefs', JSON.stringify({ lang }));
 
-  // The front page is the welcome; a link to any other page opens the sample family directly.
-  const atFront = location.pathname.replace(/\/(index\.html)?$/, '') === BASE && !location.search;
-  let open = !atFront || read(sessionStorage, 'fc:open') === '1';
-
   const snapshots = new Map();
   const realFetch = window.fetch.bind(window);
   function snapshot() {
@@ -86,21 +82,15 @@
     if (route === 'GET bootstrap') {
       const p = prefs();
       return {
-        version: 'online', online: true, library: open ? (await snapshot()).library : null, recent: [],
+        version: 'online', online: true, library: (await snapshot()).library, recent: [],
         prefs: { lang, ...(p.chosen ? { theme: p.theme } : {}) },
         demo: { running: false, step: '', done: 0, total: 0, error: null, available: true }, index: null, platform: 'web',
       };
     }
     if (route === 'PATCH prefs') {
       const other = (body.lang === 'vi' || body.lang === 'en') && body.lang !== lang;
-      if (other) { lang = body.lang; if (open) { await snapshot(); setTimeout(() => emit('library')); } }
+      if (other) { lang = body.lang; await snapshot(); setTimeout(() => emit('library')); }
       return body;
-    }
-    if (method === 'POST' && a === 'library' && b === 'demo') {
-      await snapshot();
-      open = true;
-      write(sessionStorage, 'fc:open', '1');
-      return { started: true };
     }
     const s = await snapshot();
     const k = s.knowledge;

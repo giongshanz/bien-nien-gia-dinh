@@ -1,359 +1,316 @@
-// The Journey: the permanent exhibition. Travel through the family's history, chapter by chapter.
-// Time is elastic: years full of memories get room, quiet years are acknowledged, not hidden.
+// The Journey: the family's years, one after the other. A year stands there as large as it can, beside
+// a few whole photographs that fit into each other; then what happened, and how old everybody was.
+// Every chapter opens with a page of its own.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { html, go, route, clamp, hashNum, cx } from '../lib/core.js';
-import { db, boot, openPhoto, presentIn, firstName, dateLine } from '../lib/db.js';
-import { score, roman } from '../lib/curate.js';
-import { t, plural } from '../lib/i18n.js';
+import { html, cx, clamp, route, setQuery } from '../lib/core.js';
+import { db, boot, openPhoto, presentIn, nameInside, dateLine, thumb, large } from '../lib/db.js';
+import { score } from '../lib/curate.js';
+import { t, plural, fdate } from '../lib/i18n.js';
 import * as E from '/bien-nien-gia-dinh/shared/edtf.js';
-import { Photo, Portrait } from '../components/ui.js';
+import { describe, clock } from '../components/ui.js';
+import { Pieces, framing, keepClear, useSize, NARROW } from '../components/pieces.js';
+import { whole } from '../lib/pieces.js';
+import { fit } from '../lib/fit.js';
 import { Icon } from '../components/icons.js';
 
-const PER_YEAR = 9;
-const GAP = 34;
-
-function hexToHsl(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) / 255;
-  const g = ((n >> 8) & 255) / 255;
-  const b = (n & 255) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  const l = (max + min) / 2;
-  const dd = max - min;
-  const s = dd === 0 ? 0 : dd / (1 - Math.abs(2 * l - 1));
-  if (dd) {
-    if (max === r) h = ((g - b) / dd) % 6;
-    else if (max === g) h = (b - r) / dd + 2;
-    else h = (r - g) / dd + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  return [h, s, l];
-}
-
-/** The colour of an era, measured from its photographs and dimmed to an ambient light. */
-function ambientOf(photos) {
-  if (!photos.length) return null;
-  let x = 0;
-  let y = 0;
-  let s = 0;
-  for (const p of photos) {
-    const [h, sat] = hexToHsl(p.color || '#2a2622');
-    x += Math.cos((h * Math.PI) / 180) * sat;
-    y += Math.sin((h * Math.PI) / 180) * sat;
-    s += sat;
-  }
-  const hue = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-  const sat = clamp((s / photos.length) * 0.55, 0.04, 0.34);
-  return `hsl(${hue.toFixed(0)} ${(sat * 100).toFixed(0)}% 15%)`;
-}
-
-// Vertical layout: the HUD (year) sits top-left, "who was there" and the ribbon at the bottom.
-export const threadY = (vh) => Math.round(vh * 0.56);
-
-function buildModel(d, vh) {
-  const nowYear = new Date().getFullYear();
-  const thread = threadY(vh);
-  const room = [thread - 236, vh - 200 - thread]; // space above and below the thread
-  const photos = d.dated.filter((p) => !p.missing);
-  if (!photos.length) return null;
-  const first = Math.min(photos[0].year, ...d.chapters.map((c) => c.from));
-  const scale = clamp((vh - 380) / 520, 0.62, 1.25);
-  const byYear = new Map();
-  for (const p of photos) {
-    if (!byYear.has(p.year)) byYear.set(p.year, []);
-    byYear.get(p.year).push(p);
-  }
-  const eventsByYear = new Map();
-  for (const e of d.eventList) {
-    const y = E.year(e.date);
-    if (y == null) continue;
-    if (!eventsByYear.has(y)) eventsByYear.set(y, []);
-    eventsByYear.get(y).push(e);
-  }
-  const chapterAt = new Map(d.chapters.map((c, i) => [c.from, { ...c, n: i + 1 }]));
-  const segments = [];
-  const items = [];
-  const markers = [];
-  let x = 0;
-  let quiet = [];
-  const flushQuiet = () => {
-    if (!quiet.length) return;
-    const w = quiet.length === 1 ? 110 : 240;
-    segments.push({ kind: 'quiet', x, w, from: quiet[0], to: quiet[quiet.length - 1] });
-    x += w;
-    quiet = [];
+/** The pages of the journey in order: the years that hold something, a page before every chapter, today. */
+function pagesOf(d) {
+  const photos = d.dated.filter((p) => !p.missing && !p.unsupported);
+  const years = new Map();
+  const of = (year) => {
+    if (!years.has(year)) years.set(year, { kind: 'year', id: `y${year}`, year, photos: [], events: [] });
+    return years.get(year);
   };
-  for (let year = first; year <= nowYear; year++) {
-    if (chapterAt.has(year)) {
-      flushQuiet();
-      const ch = chapterAt.get(year);
-      const w = 760;
-      const inChapter = photos.filter((p) => p.year >= ch.from && p.year <= ch.to);
-      segments.push({ kind: 'chapter', x, w, year, chapter: ch, count: inChapter.length, ambient: ambientOf(inChapter) });
-      x += w;
-    }
-    const all = byYear.get(year) || [];
-    const evs = eventsByYear.get(year) || [];
-    if (!all.length && !evs.length) { quiet.push(year); continue; }
-    flushQuiet();
-    const covers = new Set(evs.map((e) => e.cover).filter(Boolean));
-    const ranked = [...all].sort((a, b) => (covers.has(b.id) - covers.has(a.id)) || score(b) - score(a));
-    const chosen = ranked.slice(0, PER_YEAR).sort((a, b) => a.mid - b.mid);
-    const lanes = [60, 60];
-    const placed = [];
-    for (const p of chosen) {
-      const sc = score(p) + (covers.has(p.id) ? 3 : 0);
-      const lane = lanes[0] <= lanes[1] ? 0 : 1;
-      const offset = Math.round(18 + hashNum(`${p.id}o`) * 40 * scale);
-      const want = (sc >= 8 ? 290 : sc >= 4 ? 230 : 175) * scale * (0.92 + hashNum(p.id) * 0.16);
-      const h = Math.round(Math.max(90, Math.min(want, room[lane] - offset)));
-      const w = Math.round(Math.min(h * p.ratio, 440 * scale));
-      const px = lanes[lane];
-      lanes[lane] += w + GAP + Math.round(hashNum(`${p.id}g`) * 30);
-      placed.push({ p, x: x + px, w, h, lane, offset });
-    }
-    const w = Math.max(300, Math.max(...lanes) + 40);
-    segments.push({ kind: 'year', x, w, year, count: all.length, shown: chosen.length, ambient: ambientOf(all) });
-    items.push(...placed);
-    for (const e of evs) {
-      const cover = placed.find((it) => it.p.eventId === e.id);
-      markers.push({ e, x: cover ? cover.x + Math.min(cover.w / 2, 60) : x + 40, year });
-    }
-    x += w;
+  for (const p of photos) of(p.year).photos.push(p);
+  for (const e of d.eventList) if (E.year(e.date) != null) of(E.year(e.date)).events.push(e);
+  const covers = new Set(d.eventList.map((e) => e.cover));
+  const rank = (p) => score(p) + (covers.has(p.id) ? 3 : 0);
+  const ranked = (list) => [...list].sort((a, b) => rank(b) - rank(a));
+  for (const page of years.values()) page.best = ranked(page.photos);
+  const chapters = d.chapters.map((c, i) => {
+    const mine = photos.filter((p) => p.year >= c.from && p.year <= c.to);
+    return { kind: 'chapter', id: `c${c.id}`, year: c.from, chapter: c, n: i + 1, photos: mine, cover: d.byId.get(c.cover) || ranked(mine)[0] };
+  }).filter((c) => c.photos.length);
+  const pages = [];
+  for (const page of [...years.values()].sort((a, b) => a.year - b.year)) {
+    while (chapters.length && chapters[0].year <= page.year) pages.push(chapters.shift());
+    pages.push(page);
   }
-  flushQuiet();
-  segments.push({ kind: 'end', x, w: 720 });
-  x += 720;
-  // the first year of each decade gets a large, slow-moving numeral in the background
-  const seen = new Set();
-  const decades = segments.filter((s) => s.kind === 'year' && !seen.has(Math.floor(s.year / 10)) && seen.add(Math.floor(s.year / 10)));
-  // carry ambient colour forward into quiet stretches
-  let last = null;
-  for (const s of segments) { if (s.ambient) last = s.ambient; else s.ambient = last; }
-  return { segments, items, markers, decades, width: x, first, scale };
+  if (pages.length) pages.push({ kind: 'end', id: 'end', year: new Date().getFullYear(), photos, cover: ranked(photos.slice(-12))[0] });
+  return pages;
 }
 
-// Where the visitor left off, remembered per archive.
-const posKey = () => `journey:x:${boot.value?.library?.id || ''}`;
-
-function yearAt(model, cx) {
-  for (const s of model.segments) {
-    if (cx < s.x + s.w) {
-      if (s.kind === 'quiet') return Math.round(s.from + ((cx - s.x) / s.w) * (s.to - s.from));
-      if (s.kind === 'end') return new Date().getFullYear();
-      return s.year;
-    }
-  }
-  return new Date().getFullYear();
-}
-
-function Odometer({ value }) {
-  const digits = String(value).padStart(4, '0').split('');
-  return html`<span class="odometer" aria-label=${String(value)}>
-    ${digits.map((dg, i) => html`<span class="odometer__col" key=${i}><span class="odometer__strip" style=${{ transform: `translateY(${-Number(dg) * 10}%)` }}>
-      ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => html`<span>${n}</span>`)}</span></span>`)}
-  </span>`;
-}
+const pageOfYear = (pages, year) => pages.find((p) => p.kind === 'year' && p.year >= year) || pages[pages.length - 1];
+/** Where somebody left off, remembered for each family. */
+const placeKey = () => `journey:${boot.value?.library?.id || ''}`;
+const nameOf = (page) => (page.kind === 'year' ? String(page.year) : page.kind === 'chapter' ? t('Chapter {n}', { n: page.n }) : t('Today'));
 
 export function Journey() {
   const d = db();
-  const [vw, setVw] = useState(window.innerWidth);
-  const [vh, setVh] = useState(window.innerHeight);
-  const model = useMemo(() => buildModel(d, vh), [d.rev, vh]);
-  const scroller = useRef(null);
-  const ghost = useRef(null);
-  const [pos, setPos] = useState(0);
-  const target = route.value.query.y ? Number(route.value.query.y) : null;
+  const pages = useMemo(() => pagesOf(d), [d.rev]);
+  if (!pages.length) {
+    return html`<div class="page"><div class="empty"><h1 class="empty__title">${t('The Journey begins with a date')}</h1>
+      <p class="empty__text">${t('None of the photographs has a date yet. Date a few of them, and the Journey opens.')}</p>
+      <a class="btn btn--primary" href="/archive">${t('Go to the photographs')}</a></div></div>`;
+  }
+  return html`<${Travel} pages=${pages} />`;
+}
 
-  useEffect(() => {
-    const onResize = () => { setVw(window.innerWidth); setVh(window.innerHeight); };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+function Travel({ pages }) {
+  const ref = useRef();
+  const size = useSize(ref);
+  const asked = route.value.query.y;
+  const [spot, setSpot] = useState(() => {
+    const left = pages.find((p) => p.id === sessionStorage.getItem(placeKey()));
+    return { id: (asked ? pageOfYear(pages, Number(asked)) : left || pages[0]).id, dir: 1 };
+  });
+  const at = Math.max(0, pages.findIndex((p) => p.id === spot.id));
+  const page = pages[at];
+  const [prev, next] = [pages[at - 1], pages[at + 1]];
 
-  const centerOn = (canvasX, smooth = true) => {
-    const el = scroller.current;
-    if (!el) return;
-    el.scrollTo({ left: Math.max(0, canvasX), behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+  const show = (i) => {
+    const to = pages[clamp(i, 0, pages.length - 1)];
+    if (to.id === page.id) return;
+    sessionStorage.setItem(placeKey(), to.id);
+    setSpot({ id: to.id, dir: i > at ? 1 : -1 });
+    if (asked) setQuery({ y: null });
+    window.scrollTo(0, 0);
   };
+  const live = useRef();
+  live.current = { at, show };
 
-  useLayoutEffect(() => {
-    if (!model || !scroller.current) return;
-    let x = 0;
-    if (target) {
-      const seg = model.segments.find((s) => (s.kind === 'year' && s.year >= target) || (s.kind === 'quiet' && s.to >= target) || (s.kind === 'chapter' && s.year > target));
-      x = seg ? seg.x + (seg.kind === 'quiet' ? ((target - seg.from) / Math.max(1, seg.to - seg.from)) * seg.w : 40) : 0;
-    } else {
-      x = Number(sessionStorage.getItem(posKey()) || (vw <= 720 ? vw / 2 - 10 : 0)); // on a phone, begin with the first chapter in view
-    }
-    scroller.current.scrollLeft = x;
-    setPos(x);
-  }, [model?.width, target]);
+  useEffect(() => { // an address can ask for a year
+    if (asked) setSpot({ id: pageOfYear(pages, Number(asked)).id, dir: 1 });
+  }, [asked]);
+  useEffect(() => { // the photographs of the neighbours are ready before anybody goes there
+    const tm = setTimeout(() => {
+      for (const p of [next, prev]) for (const ph of p ? (p.kind === 'year' ? p.best.slice(0, 5) : [p.cover]) : []) if (ph) new Image().src = p.kind === 'year' ? thumb(ph.id) : large(ph.id);
+    }, 500);
+    return () => clearTimeout(tm);
+  }, [page.id]);
 
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return undefined;
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const x = el.scrollLeft;
-        if (ghost.current) ghost.current.style.transform = `translateX(${x * 0.45}px)`;
-        setPos(x);
-        sessionStorage.setItem(posKey(), String(Math.round(x)));
-      });
-    };
-    const onWheel = (e) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : 1.15);
-      }
-    };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => { el.removeEventListener('scroll', onScroll); el.removeEventListener('wheel', onWheel); cancelAnimationFrame(raf); };
-  }, [model]);
+  const stack = window.innerWidth < NARROW || window.innerWidth / window.innerHeight < 1.1;
+  const phone = window.innerWidth < NARROW;
 
   useEffect(() => {
-    if (!model) return undefined;
     const key = (e) => {
-      if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName) || route.value.query.photo) return;
-      const marks = model.segments.filter((s) => (e.shiftKey ? s.kind === 'chapter' : s.kind !== 'quiet')).map((s) => s.x + (s.kind === 'chapter' ? 0 : 20));
-      const x = scroller.current.scrollLeft;
-      if (e.key === 'ArrowRight') { e.preventDefault(); centerOn(marks.find((m) => m > x + 5) ?? model.width); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); centerOn([...marks].reverse().find((m) => m < x - 5) ?? 0); }
-      if (e.key === 'Home') { e.preventDefault(); centerOn(0); }
-      if (e.key === 'End') { e.preventDefault(); centerOn(model.width); }
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || route.value.query.photo || document.querySelector('.modal, .palette, .more__menu')) return;
+      const { at: i, show: to } = live.current;
+      const chapter = (from, step) => { let k = from + step; while (pages[k] && pages[k].kind === 'year') k += step; return k; };
+      const go = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
+      if (go) { e.preventDefault(); to(e.shiftKey ? chapter(i, go) : i + go); }
+      if (e.key === 'Home') { e.preventDefault(); to(0); }
+      if (e.key === 'End') { e.preventDefault(); to(pages.length - 1); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [model]);
+  }, [pages]);
 
-  if (!model) {
-    return html`<div class="page"><div class="empty"><h1 class="empty__title">${t('The Journey begins with a date')}</h1>
-      <p class="empty__text">${t('None of the photographs has a date yet. Date a few in the Archive, or at the Kitchen Table, and the Journey will open.')}</p>
-      <a class="btn btn--brass" href="/archive">${t('Go to the Archive')}</a></div></div>`;
-  }
+  useEffect(() => { // on a computer a page fills the window, so the wheel is free to turn the years
+    const el = ref.current;
+    if (!el || stack) return undefined;
+    let sum = 0;
+    let last = 0;
+    let turned = 0;
+    const wheel = (e) => {
+      if (e.ctrlKey || e.target.closest('.scrolls')) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - last > 200) sum = 0;
+      last = now;
+      if (now - turned < 280) return;
+      sum += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : 1);
+      if (Math.abs(sum) < 50) return;
+      turned = now;
+      live.current.show(live.current.at + Math.sign(sum));
+      sum = 0;
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [stack]);
 
-  const half = vw / 2;
-  const playhead = pos;
-  const year = yearAt(model, playhead);
-  const seg = model.segments.find((s) => playhead < s.x + s.w) || model.segments[model.segments.length - 1];
-  const chapter = [...model.segments].reverse().find((s) => s.kind === 'chapter' && s.x <= playhead + 1)?.chapter;
-  const present = presentIn(year);
-  const lo = playhead - vw * 1.2;
-  const hi = playhead + vw * 1.4;
-  const visible = model.items.filter((it) => it.x + it.w > lo && it.x < hi);
-  const ids = model.items.map((it) => it.p.id);
-  const open = (id) => openPhoto(id, ids);
-  const thread = threadY(vh);
-  const yearCount = d.byYear.get(year)?.length || 0;
+  const touch = useRef(null);
+  const swipe = stack ? {
+    onTouchStart: (e) => { touch.current = e.touches.length > 1 || e.target.closest('.years') ? null : [e.touches[0].clientX, e.touches[0].clientY]; },
+    onTouchEnd: (e) => {
+      if (!touch.current) return;
+      const [dx, dy] = [e.changedTouches[0].clientX - touch.current[0], e.changedTouches[0].clientY - touch.current[1]];
+      touch.current = null;
+      if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.7) { if (e.cancelable) e.preventDefault(); show(at + (dx < 0 ? 1 : -1)); }
+    },
+  } : {};
 
-  return html`<div class="journey" style=${{ '--ambient': seg.ambient || '#1a1612', '--thread': `${thread}px` }}>
-    <div class="journey__scroller" ref=${scroller} tabindex="0" aria-label=${t('The Journey through time. Use the arrow keys to travel.')}>
-      <div class="journey__canvas" style=${{ width: `${model.width + vw}px` }}>
-        <div class="journey__ghosts" ref=${ghost} aria-hidden="true">
-          ${model.decades.map((s) => html`<span class="journey__ghost" key=${s.year} style=${{ left: `${half + s.x * 0.55}px` }}>${Math.floor(s.year / 10) * 10}s</span>`)}
-        </div>
-        <div class="journey__line" style=${{ left: `${half}px`, width: `${model.width}px` }} />
-        ${model.segments.map((s) => {
-          const left = half + s.x;
-          if (s.kind === 'chapter') {
-            const c = s.chapter;
-            const cover = c.cover ? d.byId.get(c.cover) : null;
-            return html`<section class="chapter" style=${{ left: `${left}px`, width: `${s.w}px` }} key=${`c${c.id}`}>
-              ${cover && html`<div class="chapter__cover"><${Photo} p=${cover} size="l" /></div>`}
-              <div class="chapter__text">
-                <div class="label label--brass">${t('Chapter {n}', { n: roman(c.n) })}</div>
-                <h2 class="chapter__title">${c.title}</h2>
-                ${c.subtitle && html`<div class="chapter__subtitle">${c.subtitle}</div>`}
-                <div class="chapter__years num">${c.from} — ${c.to}</div>
-                ${c.intro && html`<p class="chapter__intro">${c.intro}</p>`}
-                <div class="label">${plural(s.count, 'photograph')}</div>
-              </div>
-            </section>`;
-          }
-          if (s.kind === 'quiet') {
-            const n = s.to - s.from + 1;
-            return html`<div class="quiet" style=${{ left: `${left}px`, width: `${s.w}px` }} key=${`q${s.from}`}>
-              <span class="quiet__dots" /><span class="label">${n === 1 ? s.from : t('{n} quiet years · {from}–{to}', { n, from: s.from, to: s.to })}</span></div>`;
-          }
-          if (s.kind === 'end') {
-            return html`<section class="journey__end" style=${{ left: `${left}px`, width: `${s.w}px` }} key="end">
-              <div class="label label--brass">${t('Today')}</div>
-              <h2 class="chapter__title">${t('And the story continues')}</h2>
-              <p class="chapter__intro">${t('Every photograph you date and every story you record adds to this journey.')}</p>
-              <div class="row row--wrap"><a class="btn btn--brass" href="/table"><${Icon} name="cup" size=${16} />${t('Record a story')}</a><a class="btn" href="/archive?state=undated">${t('Date a photograph')}</a></div>
-            </section>`;
-          }
-          return html`<div class="year-mark" style=${{ left: `${left}px` }} key=${`y${s.year}`}>
-            <span class="year-mark__tick" /><span class="year-mark__label num">${s.year}</span>
-            ${s.count > s.shown && html`<a class="year-mark__more" href=${`/archive?year=${s.year}`}>+${s.count - s.shown}</a>`}
-          </div>`;
-        })}
-        ${model.markers.map((m) => html`<a class="event-mark" href=${`/events/${m.e.id}`} style=${{ left: `${half + m.x}px` }} key=${`e${m.e.id}`} title=${m.e.title}>
-          <span class="event-mark__diamond" /><span class="event-mark__label">${m.e.title}</span></a>`)}
-        ${visible.map((it) => {
-          const above = it.lane === 0;
-          const top = above ? thread - it.offset - it.h : thread + it.offset;
-          return html`<button class=${cx('jphoto', it.p.fuzzy && 'jphoto--fuzzy')} key=${it.p.id}
-              style=${{ left: `${half + it.x}px`, top: `${top}px`, width: `${it.w}px`, height: `${it.h}px` }}
-              onClick=${() => open(it.p.id)} aria-label=${it.p.title || dateLine(it.p)}>
-            <span class="jphoto__pin" style=${above ? { top: `${it.h}px`, height: `${it.offset}px` } : { bottom: `${it.h}px`, height: `${it.offset}px` }} />
-            <${Photo} p=${it.p} vt=${`photo-${it.p.id}`} style=${{ width: '100%', height: '100%' }} />
-            <span class=${cx('jphoto__caption', above ? 'jphoto__caption--above' : '')}>
-              <span class="label">${dateLine(it.p)}</span>${it.p.title && html`<span>${it.p.title}</span>`}</span>
-          </button>`;
-        })}
-      </div>
+  const area = size && { W: size.w, H: stack ? window.innerHeight : size.h - 100, stack, phone, dir: spot.dir };
+  return html`<div class=${cx('journey', stack ? 'journey--stack' : 'journey--wide')} ...${swipe}><div class="journey__in" ref=${ref}>
+    ${stack && html`<${Years} pages=${pages} page=${page} show=${show} />`}
+    ${area && (page.kind === 'year' ? html`<${Year} page=${page} area=${area} />` : html`<${Opening} key=${page.id} page=${page} area=${area} next=${next} go=${() => show(at + 1)} />`)}
+    <div class="journey__ways">
+      ${prev ? html`<button class="btn way" onClick=${() => show(at - 1)} aria-label=${t('Back to {where}', { where: nameOf(prev) })}><${Icon} name="left" /><span>${nameOf(prev)}</span></button>` : html`<span />`}
+      ${!stack && html`<${Ribbon} pages=${pages} page=${page} show=${show} />`}
+      ${next ? html`<button class="btn btn--primary way" onClick=${() => show(at + 1)} aria-label=${t('On to {where}', { where: nameOf(next) })}><span>${nameOf(next)}</span><${Icon} name="right" /></button>` : html`<span />`}
     </div>
-
-    <div class="journey__hud" aria-live="polite">
-      <div class="journey__year"><${Odometer} value=${year} /></div>
-      <div class="journey__where">
-        ${chapter && html`<span class="label label--brass">${t('Chapter {n}', { n: roman(d.chapters.findIndex((c) => c.id === chapter.id) + 1) })} · ${chapter.title}</span>`}
-        <span class="label">${yearCount ? t('{photos} from {year}', { photos: plural(yearCount, 'photograph'), year }) : ''}</span>
-      </div>
-    </div>
-
-    <div class="journey__present">
-      <div class="label">${t('Who was there in {year}', { year })}</div>
-      <div class="present">
-        ${present.slice(0, 11).map(({ person: p, age }) => html`<a class="present__person" href=${`/people/${p.id}`} key=${p.id} title=${p.name}>
-          <${Portrait} person=${p} size=${34} round /><span class="present__name">${firstName(p)}</span><span class="present__age num">${age === 0 ? t('newborn') : age}</span></a>`)}
-        ${present.length > 11 && html`<a class="present__more" href="/people">${t('+{n} more', { n: present.length - 11 })}</a>`}
-        ${!present.length && html`<span class="faint" style=${{ fontSize: '13px' }}>${d.peopleList.length ? t('Nobody recorded in the archive was born yet.') : t('Name the people in your photographs, and here you will see who was alive at each moment, and how old they were.')}</span>`}
-      </div>
-    </div>
-
-    <${Ribbon} model=${model} pos=${pos} vw=${vw} onJump=${(x) => centerOn(x, false)} />
-    <div class="journey__hint faint"><span class="kbd">←</span> <span class="kbd">→</span> ${t('travel')} · <span class="kbd">Shift</span> ${t('chapters')}</div>
-  </div>`;
+  </div></div>`;
 }
 
-/** The whole history in one strip: chapters, how many photographs each year holds, and where you are. */
-function Ribbon({ model, pos, vw, onJump }) {
-  const ref = useRef(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => { setWidth(ref.current?.clientWidth || 0); }, [vw]);
-  const k = width / model.width;
-  const max = Math.max(1, ...model.segments.filter((s) => s.kind === 'year').map((s) => s.count));
-  const jump = (e) => {
-    const r = ref.current.getBoundingClientRect();
-    onJump(((e.clientX - r.left) / r.width) * model.width);
+// ---- one year -------------------------------------------------------------------------------
+
+const ago = (year) => {
+  const n = new Date().getFullYear() - year;
+  return n <= 0 ? t('This year') : n === 1 ? t('Last year') : t('{n} years ago', { n });
+};
+
+function Year({ page, area }) {
+  const { W, H, stack, phone, dir } = area;
+  const [tip, setTip] = useState(null);
+  const shown = page.best.slice(0, phone ? 4 : 5).sort((a, b) => a.mid - b.mid);
+  const gap = phone ? 5 : 7;
+  const block = whole(shown.map((p) => p.ratio), stack ? W : W - clamp(W * 0.27, 260, 430) - 48, stack ? clamp(H * 0.66, 380, 760) : H - 38, { gap, hero: shown.indexOf(page.best[0]), least: phone ? 118 : 170, full: stack });
+  const wide = stack ? W : W - block.w - 48;
+  const big = fit(String(page.year), wide, stack ? 230 : H * 0.44, { max: 340, min: 60, lines: 1, leading: 0.76 });
+  const sharp = 440 / Math.min(2, window.devicePixelRatio || 1); // up to this size the small preview is enough
+  const items = shown.map((p, i) => {
+    const r = block.rects[i];
+    const view = framing(p, r.w, r.h);
+    return {
+      key: p.id, ...r, photo: p, size: Math.max(r.w, r.h) > sharp ? 'l' : 's', position: view.position, faces: view.faces, out: r.w * r.h, vt: `photo-${p.id}`,
+      label: p.title || describe(p), onClick: () => openPhoto(p.id, page.photos.map((x) => x.id)),
+      onPointerEnter: () => setTip(p), onPointerLeave: () => setTip(null), onFocus: () => setTip(p), onBlur: () => setTip(null),
+      children: p.video ? html`<span class="photo__film" aria-hidden="true"><${Icon} name="play" size=${11} fill />${clock(p.dur)}</span>` : undefined,
+    };
+  });
+  const more = page.photos.length > shown.length;
+  const all = html`<a class="link" href=${`/archive?year=${page.year}`}>${t('See all {photos} of {year}', { photos: plural(page.photos.length, 'photograph'), year: page.year })}</a>`;
+  return html`<section class="year" style=${{ '--from': `${dir * 44}px` }}>
+    <div class="year__told" style=${stack ? undefined : { width: `${wide}px` }}>
+      <h1 class="big year__num" style=${{ fontSize: `${big.size}px` }} aria-label=${String(page.year)}>${[...String(page.year)].map((c, i) => html`<span key=${i} aria-hidden="true"><i key=${c}>${c}</i></span>`)}</h1>
+      <p class="year__sum">${ago(page.year)}${page.photos.length ? `, ${plural(page.photos.length, 'photograph')}` : ''}.</p>
+      ${!stack && html`<${Happened} page=${page} most=${H > 560 ? 3 : 2} /><${Ages} year=${page.year} most=${H > 560 ? 14 : 9} />`}
+    </div>
+    <div class="year__photos" key=${page.id}>
+      ${items.length ? html`<${Pieces} items=${items} gap=${gap} r=${phone ? 12 : clamp(H / 30, 15, 23)} corner=${phone ? 12 : 17} style=${{ width: `${block.w}px`, height: `${block.h}px` }} />`
+        : html`<p class="year__none">${t('No photograph of this year yet.')}</p>`}
+      ${!stack ? html`<div class="year__tip"><span>${tip ? [tip.title, dateLine(tip)].filter(Boolean).join(', ') : t('Turn the wheel or press the arrow keys to go through the years.')}</span>${more && all}</div>` : more && html`<p class="year__all">${all}</p>`}
+    </div>
+    ${stack && html`<div class="year__told"><${Happened} page=${page} most=${6} /><${Ages} year=${page.year} most=${30} /></div>`}
+  </section>`;
+}
+
+function Happened({ page, most }) {
+  if (!page.events.length) return null;
+  const count = (e) => page.photos.filter((p) => p.eventId === e.id).length;
+  const list = page.events.length > most ? [...page.events].sort((a, b) => count(b) - count(a)).slice(0, most) : page.events;
+  return html`<ul class="happened" key=${page.id}>${list.map((e) => html`<li key=${e.id}><a href=${`/events/${e.id}`}>
+    <span class="happened__what">${e.title}</span>${!/^\d{4}$/.test(e.date) && html`<span class="happened__when">${fdate(e.date)}</span>`}</a></li>`)}</ul>`;
+}
+
+/** How old everybody was, as a sentence: "Năm ấy ông Khải 59 tuổi, bà Hoa 55, Minh 32." */
+function Ages({ year, most }) {
+  const here = presentIn(year);
+  if (!here.length) return null;
+  const link = (p) => html`<a href=${`/people/${p.id}`}>${nameInside(p)}</a>`;
+  const born = here.filter((x) => E.year(x.person.born) === year);
+  const older = here.filter((x) => E.year(x.person.born) !== year);
+  const first = older.slice(0, most);
+  const rest = older.length - first.length;
+  return html`<p class="ages" key=${year}>
+    ${first.length > 0 && html`${t('That year')} ${first.map(({ person: p, age }, i) => html`${i > 0 ? ', ' : ''}${link(p)}\u00a0${i ? age : t('was {age} years old', { age }).replace(' ', '\u00a0')}`)}${rest > 0 ? ` ${t('and {n} more', { n: rest })}` : ''}. `}
+    ${born.length > 0 && html`${born.map(({ person: p }, i) => html`${i > 0 ? ', ' : ''}${link(p)}`)} ${t('had just been born')}.`}
+  </p>`;
+}
+
+// ---- the page before a chapter, and the last one ----------------------------------------------
+
+function Opening({ page, area, next, go }) {
+  const { W, H, stack, phone, dir } = area;
+  const d = db();
+  const c = page.chapter;
+  const inner = useRef();
+  const [need, setNeed] = useState(phone ? 330 : 420); // how high the words are, on a phone
+  const [less, setLess] = useState(0); // on a computer: how much lower the title is, for all the words to fit
+  const gap = phone ? 5 : 7;
+  const r = phone ? 15 : clamp(W / 50, 19, 28);
+  const p = page.cover;
+  const ratio = p?.ratio || 1.5;
+  const pad = stack ? { t: Math.round(r * 2.18) + 14, r: phone ? 20 : 34, b: phone ? 22 : 32, l: phone ? 20 : 34 } : { t: 34, r: 34, b: 34, l: Math.round(r * 2.18) + 26 };
+  const x = Math.round(stack ? W : clamp(H * ratio, W * 0.4, W * 0.58));
+  const y = Math.round(stack ? clamp(W / ratio, 190, H * 0.46) : H);
+  const box = stack ? { x: 0, y: y + gap, w: W, h: need } : { x: x + gap, y: 0, w: W - x - gap, h: H };
+  const title = c ? c.title : t('And the story continues');
+  const big = fit(title, box.w - pad.l - pad.r, stack ? 220 : H * 0.42 - less, { max: phone ? 56 : 128, min: 28, lines: 3, leading: 1.02 });
+  useLayoutEffect(() => setLess(0), [W, H]);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (stack) { if (Math.abs(el.offsetHeight - need) > 1) setNeed(el.offsetHeight); return; }
+    const over = el.scrollHeight - el.clientHeight;
+    if (over > 0 && big.size > 28) setLess((v) => v + over);
+  });
+  const items = [];
+  if (p) {
+    const view = framing(p, x, y);
+    items.push({ key: p.id, x: 0, y: 0, w: x, h: y, photo: p, size: 'l', position: view.position, faces: view.faces, out: 2, vt: `photo-${p.id}`, label: p.title || describe(p), onClick: () => openPhoto(p.id, page.photos.map((q) => q.id)) });
+  }
+  items.push({
+    key: 'words', ...box, color: c ? 'var(--c-home)' : 'var(--c-archive)', out: 1,
+    faces: keepClear([pad.l, pad.t, box.w - pad.r, box.h - pad.b], box.w, box.h, 60),
+    children: html`<div class=${cx('opening', big.size <= 28 && 'scrolls')} ref=${inner} style=${{ padding: `${pad.t}px ${pad.r}px ${pad.b}px ${pad.l}px`, ...(!stack && { height: '100%', overflowY: 'auto' }) }}>
+      ${c && html`<p class="opening__n">${t('Chapter {n}', { n: page.n })}</p>`}
+      <h1 class="big" style=${{ fontSize: `${big.size}px`, lineHeight: 1.02 }}>${big.rows.map((row) => html`<span class=${big.rows.length > 1 || big.size > 28 ? 'line' : ''}>${row}</span>`)}</h1>
+      ${c ? html`<p class="big opening__years">${c.from} – ${c.to >= new Date().getFullYear() ? t('today') : c.to}</p>
+          <p class="opening__text">${c.intro || c.subtitle}</p>
+          ${!stack && html`<div class="opening__foot"><button class="btn btn--primary btn--large" onClick=${go}>${t('Begin with {year}', { year: next?.year })}<${Icon} name="right" /></button></div>`}`
+        : html`<p class="opening__text">${t('Every date and every story you add makes this journey longer.')}</p>
+          <div class="opening__foot"><a class="btn btn--primary btn--large" href="/table">${t('Record a story')}</a>${d.undated.length > 0 && html`<a class="btn btn--large" href="/archive?state=undated">${t('Photographs without a date')}</a>`}</div>`}
+    </div>`,
+  });
+  return html`<section class="opening-page" style=${{ '--from': `${dir * 44}px` }}>
+    <${Pieces} items=${items} gap=${gap} r=${r} corner=${phone ? 14 : 20} style=${{ width: `${W}px`, height: `${stack ? y + gap + need : H}px` }} />
+  </section>`;
+}
+
+// ---- moving through the years ------------------------------------------------------------------
+
+/** On a phone: the years in a row, the one we are in in the middle. */
+function Years({ pages, page, show }) {
+  const row = useRef();
+  useLayoutEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector('[aria-current]');
+    if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: el.dataset.ready ? 'smooth' : 'auto' });
+    if (el) el.dataset.ready = '1';
+  }, [page.id]);
+  return html`<nav class="year-row" ref=${row} aria-label=${t('Years')}>
+    ${pages.map((p, i) => (p.kind === 'chapter' && p.id !== page.id ? null : html`<button key=${p.id} aria-current=${p.id === page.id ? 'true' : undefined} onClick=${() => show(i)}>${nameOf(p)}</button>`))}
+  </nav>`;
+}
+
+/** On a computer: all the years at once, each as high as it is rich in photographs. */
+function Ribbon({ pages, page, show }) {
+  const ref = useRef();
+  const size = useSize(ref);
+  const [over, setOver] = useState(null);
+  const years = pages.map((p, i) => ({ ...p, i })).filter((p) => p.kind === 'year');
+  const first = years[0].year;
+  const last = Math.max(new Date().getFullYear(), years[years.length - 1].year);
+  const W = size?.w || 0;
+  const step = W / (last - first + 1);
+  const most = Math.max(1, ...years.map((p) => p.photos.length));
+  const find = (e) => {
+    const box = ref.current.getBoundingClientRect();
+    const y = first + (e.clientX - box.left) / box.width * (last - first + 1) - 0.5;
+    return years.reduce((a, b) => (Math.abs(b.year - y) < Math.abs(a.year - y) ? b : a));
   };
-  return html`<div class="ribbon" ref=${ref} onPointerDown=${(e) => { e.currentTarget.setPointerCapture(e.pointerId); jump(e); }}
-      onPointerMove=${(e) => { if (e.buttons) jump(e); }} role="slider" aria-label=${t('Position in time')} aria-valuenow=${Math.round(pos)}>
-    ${width > 0 && model.segments.map((s) => {
-      if (s.kind === 'chapter') return html`<span class="ribbon__chapter" style=${{ left: `${s.x * k}px` }}><span>${s.chapter.title}</span></span>`;
-      if (s.kind === 'year') return html`<span class="ribbon__bar" style=${{ left: `${s.x * k}px`, width: `${Math.max(1, s.w * k - 1)}px`, height: `${4 + (s.count / max) * 14}px` }} />`;
-      return null;
-    })}
-    ${width > 0 && html`<span class="ribbon__window" style=${{ left: `${Math.max(0, (pos - vw / 2) * k)}px`, width: `${Math.max(6, vw * k)}px` }} />`}
+  const lit = (p) => (page.kind === 'chapter' ? p.year >= page.chapter.from && p.year <= page.chapter.to : p.year === page.year);
+  const every = step * 10 < 46 ? 20 : 10;
+  const decades = [];
+  for (let y = Math.ceil(first / every) * every; y <= last; y += every) decades.push(y);
+  const middle = (y) => (y - first + 0.5) * step;
+  return html`<div class="ribbon" ref=${ref} role="slider" tabindex="0" aria-label=${t('Year')} aria-valuemin=${first} aria-valuemax=${last} aria-valuenow=${page.year} aria-valuetext=${nameOf(page)}
+      onPointerDown=${(e) => { e.currentTarget.setPointerCapture(e.pointerId); show(find(e).i); }}
+      onPointerMove=${(e) => { const p = find(e); setOver(p); if (e.buttons) show(p.i); }} onPointerLeave=${() => setOver(null)}>
+    ${W > 0 && html`
+      ${years.map((p) => html`<i key=${p.id} class=${cx(lit(p) && 'on', over?.id === p.id && 'over')} style=${{ left: `${middle(p.year)}px`, width: `${clamp(step - 3, 4, 13)}px`, height: `${9 + Math.sqrt(p.photos.length / most) * 25}px` }} />`)}
+      ${decades.filter((y) => middle(y) > 20 && middle(y) < W - 20).map((y) => html`<b key=${y} style=${{ left: `${middle(y)}px` }}>${y}</b>`)}
+      ${over && html`<span class="ribbon__over" style=${{ left: `${clamp(middle(over.year), 70, W - 70)}px` }}>${over.year}${over.photos.length ? `, ${plural(over.photos.length, 'photograph')}` : ''}</span>`}`}
   </div>`;
 }

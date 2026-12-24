@@ -2,7 +2,7 @@
 
 import { h } from 'preact';
 import htm from 'htm';
-import { signal } from '@preact/signals';
+import { signal, effect } from '@preact/signals';
 
 /** Where the app lives: '' on this computer, '/some-folder' when the sample is published online. */
 export const BASE = document.documentElement.dataset.base || '';
@@ -26,7 +26,9 @@ async function request(method, url, body, { raw = false, type } = {}) {
     payload = JSON.stringify(body);
     headers['content-type'] = 'application/json';
   }
-  const res = await fetch(url, { method, headers: method === 'GET' ? {} : headers, body: payload });
+  const res = await fetch(url, { method, headers: method === 'GET' ? {} : headers, body: payload, redirect: 'manual' });
+  // Only the family's website ever redirects: to its sign-in page, after a long absence.
+  if (res.type === 'opaqueredirect') throw new ApiError('You have been signed out. Reload the page to sign in again.');
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(data.error || `Request failed (${res.status})`);
   return data;
@@ -36,7 +38,7 @@ export const api = {
   get: (url) => request('GET', url),
   post: (url, body) => request('POST', url, body ?? {}),
   patch: (url, body) => request('PATCH', url, body ?? {}),
-  del: (url) => request('DELETE', url),
+  del: (url) => request('DELETE', url, {}),
   upload: (url, blob, type) => request('POST', url, blob, { raw: true, type }),
 };
 
@@ -48,11 +50,14 @@ function parse() {
   return { path, parts: path.split('/').filter(Boolean).map(decodeURIComponent), query: Object.fromEntries(u.searchParams), key: u.pathname + u.search };
 }
 
+/** The room an address belongs to: 'home', 'journey', 'people'… */
+export const roomOf = (path) => path.split('/').filter(Boolean)[0] || 'home';
+
 export const route = signal(parse());
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nextFrame = () => new Promise((r) => setTimeout(r, 16));
 
-/** Navigate inside the app. Room changes crossfade; shared photographs morph between views. */
+/** Navigate inside the app. A room's piece grows into its page; shared photographs morph between views. */
 export function go(to, { replace = false, transition = true } = {}) {
   const apply = () => {
     history[replace ? 'replaceState' : 'pushState'](null, '', based(to));
@@ -61,7 +66,11 @@ export function go(to, { replace = false, transition = true } = {}) {
     if (prev.path !== route.value.path && !route.value.query.photo) window.scrollTo(0, 0);
   };
   if (transition && document.startViewTransition && !reduceMotion()) {
-    document.startViewTransition(async () => { apply(); await nextFrame(); });
+    const root = document.documentElement;
+    const [here, there] = [roomOf(route.value.path), roomOf(new URL(based(to), location.href).pathname.slice(BASE.length))];
+    if (here !== there && (here === 'home' || there === 'home')) root.dataset.grow = here === 'home' ? there : here;
+    document.startViewTransition(async () => { apply(); await nextFrame(); })
+      .finished.catch(() => {}).then(() => { delete root.dataset.grow; });
   } else apply();
 }
 
@@ -82,12 +91,15 @@ export function setQuery(changes, { replace = true, transition = false } = {}) {
 
 window.addEventListener('popstate', () => { route.value = parse(); });
 
+// Every room has its own light (styles/base.css).
+effect(() => { document.documentElement.dataset.room = roomOf(route.value.path); });
+
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const a = e.target.closest('a[href]');
   if (!a || a.target || a.hasAttribute('download')) return;
   const href = a.getAttribute('href');
-  if (!href.startsWith('/') || href.startsWith('//') || /^\/(preview|original|media|api)\//.test(href)) return;
+  if (!href.startsWith('/') || href.startsWith('//') || /^\/(preview|original|video|media|api)\//.test(href)) return;
   e.preventDefault();
   go(href);
 });

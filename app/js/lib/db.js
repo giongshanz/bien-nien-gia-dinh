@@ -5,7 +5,7 @@ import { signal } from '@preact/signals';
 import { api, go, withQuery } from './core.js';
 import * as E from '/bien-nien-gia-dinh/shared/edtf.js';
 import { buildGraph, generations, relate } from '/bien-nien-gia-dinh/shared/kinship.js';
-import { t, fdate, applyPrefs } from './i18n.js';
+import { t, fdate, applyPrefs, lang } from './i18n.js';
 
 export const boot = signal(null);
 export const rev = signal(0);
@@ -60,7 +60,7 @@ function rebuild(r) {
     const h = c.h || 3;
     photos.push({
       id: c.id, w, h, ratio: w / h, color: c.c || '#2a2622', taken: c.t || null, folder: c.f || '', name: c.n || '', src: c.src || null,
-      scan: !!c.s, missing: !!c.m, unsupported: !!c.x, dupes: c.d || 1, lat: c.la ?? null, lon: c.lo ?? null,
+      scan: !!c.s, missing: !!c.m, unsupported: !!c.x, dupes: c.d || 1, video: c.v != null, dur: c.v || 0, lat: c.la ?? null, lon: c.lo ?? null,
       ann, title: ann.title || '', caption: ann.caption || '', favorite: !!ann.favorite, hidden: !!ann.hidden,
       people: (ann.people || []).filter((x) => people.has(x.id)), placeId: places.has(ann.placeId) ? ann.placeId : null,
       eventId: ev ? ev.id : null,
@@ -168,6 +168,14 @@ export function firstName(p) {
   return middle === 'văn' || middle === 'thị' ? parts[parts.length - 1] : parts.slice(-2).join(' ');
 }
 
+const TITLES = /^(Cụ|Kỵ|Ông|Bà|Bác|Cô|Chú|Cậu|Mợ|Dì|Dượng|Thím|Anh|Chị|Em|Bố|Ba|Mẹ|Má|Bé|Cu)(?=\s)/;
+
+/** That name inside a sentence: in Vietnamese "Ông Khải" becomes "ông Khải". */
+export function nameInside(p) {
+  const name = firstName(p);
+  return lang.value === 'vi' ? name.replace(TITLES, (w) => w.toLowerCase()) : name;
+}
+
 export function lifeSpan(p, { short = true } = {}) {
   if (!p) return '';
   const b = p.born ? fdate(p.born, { short }) : '?';
@@ -204,6 +212,7 @@ export function openPhoto(id, list = null) {
 export const thumb = (id) => `/bien-nien-gia-dinh/media/s/${id}.webp`;
 export const large = (id) => `/bien-nien-gia-dinh/media/l/${id}.webp`;
 export const original = (id) => `/bien-nien-gia-dinh/media/full/${id}.webp`;
+export const film = (id) => `/video/${id}`;
 
 export function toast(text, kind = 'info') {
   const id = Math.random().toString(36).slice(2);
@@ -264,6 +273,10 @@ export function connect() {
     // a different archive, or the same folder rebuilt (the demo in another language)
     if (boot.value.library && boot.value.library.id !== before) await loadArchive();
   });
+  // The family's website announces nothing: look for the others' changes when someone comes back to the page.
+  document.addEventListener('visibilitychange', throttle(async () => {
+    if (boot.value?.shared && !document.hidden) await Promise.all([refreshCatalog(), refreshKnowledge()]);
+  }, 5000));
   return es;
 }
 

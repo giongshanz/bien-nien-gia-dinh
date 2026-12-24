@@ -8,9 +8,13 @@ import { VI } from './vi.js';
 
 /** The first theme is the one a new visitor sees. */
 export const THEMES = [
-  { id: 'tet', name: 'Tết', note: 'Ivory paper, lucky red and gold, peach and apricot blossoms. Bright, warm and festive.', swatch: ['#fff8ea', '#b8212a', '#f3b92f', '#f07a99'], bar: '#b81e25' },
-  { id: 'darkroom', name: 'Darkroom', note: 'Dark rooms, glowing prints, brass labels. For quiet evenings.', swatch: ['#0b0a09', '#221f1b', '#c9a46a', '#ede6d8'], bar: '#0b0a09' },
+  { id: 'spring', name: 'Spring morning', swatch: ['#ffb8a1', '#ffcb52', '#ff8a66', '#ffe3b0'] },
+  { id: 'sunny', name: 'Full sun', swatch: ['#ffc94a', '#ff7f50', '#ffb59e', '#ffa63d'] },
+  { id: 'evening', name: 'Evening', swatch: ['#6d2436', '#7d4a12', '#8a3426', '#3b1429'] },
 ];
+/** What earlier versions of the app remembered. */
+const FORMER = { tet: 'spring', darkroom: 'evening' };
+const themeId = (id) => FORMER[id] || id;
 
 function readSaved() {
   try {
@@ -21,18 +25,18 @@ function readSaved() {
 }
 
 const saved = readSaved();
-export const lang = signal(saved.lang === 'vi' ? 'vi' : 'en');
+// Nothing remembered: the language the page was written in (the family's website is in Vietnamese).
+export const lang = signal((saved.lang || globalThis.document?.documentElement.lang) === 'vi' ? 'vi' : 'en');
 // `chosen` marks a theme somebody picked; earlier versions also stored the default.
-export const theme = signal(saved.chosen && THEMES.some((x) => x.id === saved.theme) ? saved.theme : THEMES[0].id);
+export const theme = signal(saved.chosen && THEMES.some((x) => x.id === themeId(saved.theme)) ? themeId(saved.theme) : THEMES[0].id);
 let chosen = !!saved.chosen;
 
 /** Apply preferences to the page (and remember them for the next first paint). */
 export function applyPrefs(p = {}) {
   if (p.lang === 'vi' || p.lang === 'en') lang.value = p.lang;
-  if (THEMES.some((x) => x.id === p.theme)) { theme.value = p.theme; chosen = true; }
+  if (THEMES.some((x) => x.id === themeId(p.theme))) { theme.value = themeId(p.theme); chosen = true; }
   document.documentElement.lang = lang.value;
   document.documentElement.dataset.theme = theme.value;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES.find((x) => x.id === theme.value).bar);
   document.title = t('The Family Chronicles');
   try {
     localStorage.setItem('fc:prefs', JSON.stringify({ lang: lang.value, theme: theme.value, chosen }));
@@ -57,6 +61,12 @@ export function plural(n, one, many = `${one}s`) {
 
 /** A fuzzy date in the visitor's language. */
 export const fdate = (edtf, opts = {}) => E.format(edtf, { ...opts, lang: lang.value });
+/** A date as it is said inside a sentence: "12 February 1962", "năm 1962", "tháng 2 năm 1962". */
+export function spoken(edtf) {
+  const text = edtf ? fdate(edtf) : '';
+  if (lang.value !== 'vi' || !text) return text;
+  return /^\d{4}$/.test(text) ? `năm ${text}` : text[0].toLowerCase() + text.slice(1);
+}
 export const precisionText = (edtf) => E.describePrecision(edtf, lang.value);
 
 /** "29 November" / "29 tháng 11". */
@@ -82,21 +92,4 @@ export function dateTime(value) {
   if (Number.isNaN(d.getTime())) return '';
   const hm = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   return lang.value === 'vi' ? `${hm}, ${longDate(d)}` : `${longDate(d)} at ${hm}`;
-}
-
-// The sexagenary cycle used for Vietnamese years: Bính Ngọ (2026), Đinh Mùi (2027)…
-const STEMS = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
-const BRANCHES = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
-// The Vietnamese zodiac has the Buffalo and the Cat where the Chinese one has the Ox and the Rabbit.
-const ANIMALS = ['Rat', 'Buffalo', 'Tiger', 'Cat', 'Dragon', 'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'];
-
-export function canChi(year) {
-  const i = (((year - 4) % 60) + 60) % 60;
-  return { name: `${STEMS[i % 10]} ${BRANCHES[i % 12]}`, animal: ANIMALS[i % 12] };
-}
-
-/** The spring being celebrated or awaited: this year's in January and February, next year's after. */
-export function comingSpring(now = new Date()) {
-  const year = now.getMonth() <= 1 ? now.getFullYear() : now.getFullYear() + 1;
-  return { year, ...canChi(year) };
 }
