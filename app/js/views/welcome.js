@@ -9,7 +9,8 @@ import { FolderPicker } from '../components/fields.js';
 import { LangButtons } from '../components/appearance.js';
 import { Pieces, cell, useSize, NARROW } from '../components/pieces.js';
 import { t, lang } from '../lib/i18n.js';
-import { fit } from '../lib/fit.js';
+import { fit, labelWidth, widthOf } from '../lib/fit.js';
+import { reach } from '../lib/pieces.js';
 
 async function opened() {
   await refreshBoot();
@@ -70,25 +71,33 @@ export function Closed({ message }) {
 }
 
 /** The first page: what this is on one large piece, and the ways in on the pieces that fit to it. */
-function Front({ W, H, choices, busy, d, shut }) {
+function Front({ W, H: screen, choices, busy, d, shut }) {
   const phone = W < NARROW;
   const [gap, r, corner] = phone ? [5, 14, 12] : [7, Math.min(27, W / 54), 18];
-  const line = phone ? Math.round(H * 0.44) : Math.round(W * 0.52);
+  const lead = t("The photographs, the voices and the stories behind them, kept together for one family.");
+  // On a phone every way in is as high as its words and the knob above them, so that no cut crosses a
+  // word. The first piece takes the rest; on a screen too small for that the page scrolls.
+  const rows = (width) => Math.ceil((width * 1.03) / (W - 40));
+  const ways = phone && !busy ? choices.map((c) => reach(r) + gap + 20 + 27 * rows(widthOf(c.title) * 25) + 20 * rows(labelWidth(c.text, 14.5))) : [];
+  const under = ways.reduce((sum, h) => sum + h, 0);
+  const above = 106 + 25 * rows(labelWidth(lead, 17)); // the first piece without its title
+  const H = phone ? Math.max(screen, Math.ceil(above + 84 + under)) : screen;
+  const line = phone ? Math.round(Math.min(H * 0.44, H - under)) : Math.round(W * 0.52);
   const say = phone ? [0, 0, W, line] : [0, 0, line, H];
   const n = busy ? 1 : choices.length;
   const place = (i) => {
-    const at = (k) => Math.round(phone ? line + ((H - line) * k) / n : (H * k) / n);
+    const at = (k) => Math.round(phone ? line + ways.slice(0, k).reduce((sum, h) => sum + h, 0) + ((H - line - under) * k) / n : (H * k) / n);
     return cell(phone ? [0, at(i), W, at(i + 1)] : [line, at(i), W, at(i + 1)], W, H, { gap });
   };
   const pad = phone ? 20 : Math.round(W * 0.045);
-  const title = fit(t('The Family Chronicles'), say[2] - 2 * pad, H * (phone ? 0.19 : 0.42), { max: 170, lines: 3, leading: 1.02 });
+  const title = fit(t('The Family Chronicles'), say[2] - 2 * pad, phone ? Math.min(H * 0.19, line - above) : H * 0.42, { max: 170, lines: 3, leading: 1.02 });
   const side = phone ? 20 : Math.round(r * 2.18 + 28); // a knob never reaches the words
   const items = [
     { key: 'say', ...cell(say, W, H, { gap }), color: 'var(--c-home)', out: 1,
       children: html`<span class="welcome__say" style=${{ padding: phone ? '14px 20px' : `26px ${pad}px 34px` }}>
         <${LangButtons} class="langs welcome__langs" />
         <span class="welcome__what"><h1 class="big" style=${{ fontSize: `${title.size}px`, lineHeight: 1.02 }}>${title.rows.map((row) => html`<span class="line">${row}</span>`)}</h1>
-          <span class="lead">${t("The photographs, the voices and the stories behind them, kept together for one family.")}</span></span>
+          <span class="lead">${lead}</span></span>
         <span class="welcome__private">${!shut && t('Everything stays on this computer. Your photographs are never modified, moved or uploaded, and there is no account to create.')}</span>
       </span>` },
     ...(busy ? [{ key: 'busy', ...place(0), color: 'var(--c-journey)', out: 0, children: html`<span class="welcome__way" style=${{ paddingLeft: `${side}px` }} role="status">
@@ -98,7 +107,7 @@ function Front({ W, H, choices, busy, d, shut }) {
       : choices.map((c, i) => ({ key: c.id, ...place(i), color: c.color, out: -i, onClick: c.onClick,
         children: html`<span class="welcome__way" style=${{ paddingLeft: `${side}px` }}><span class="title">${c.title}</span><span>${c.text}</span></span>` }))),
   ];
-  return html`<${Pieces} items=${items} gap=${gap} r=${r} corner=${corner} style=${{ position: 'absolute', inset: 0 }} class=${phone ? 'welcome__wall--phone' : ''} />`;
+  return html`<${Pieces} items=${items} gap=${gap} r=${r} corner=${corner} style=${{ height: `${H}px` }} class=${phone ? 'welcome__wall welcome__wall--phone' : 'welcome__wall'} />`;
 }
 
 /** Create a new archive: a family name, where to keep it, and the photo folders it reads. */

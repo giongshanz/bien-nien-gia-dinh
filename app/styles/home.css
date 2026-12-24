@@ -29,7 +29,8 @@
 .home__none .btn { margin-top: 6px; }
 
 /* ---- the first visit --------------------------------------------------------------------- */
-.welcome { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; }
+.welcome { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden auto; }
+.welcome__wall { position: absolute; inset: 0 0 auto; overflow: hidden; }
 .welcome__say { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .welcome__langs { align-self: flex-start; width: 250px; margin: 0; background: var(--soft); }
 .welcome__what { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 24px); }
